@@ -92,30 +92,30 @@ export default function Navbar({ onLogin, onRegister }: NavbarProps) {
   }
 
   return (
-    <nav className="border-b border-gray-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <Link href="/" className="text-xl font-bold text-indigo-600">
-          CompanyHub
+    <nav className="sticky top-0 z-50 border-b border-forest-100/70 bg-cream/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <Link href="/" className="text-xl font-semibold text-forest-800">
+          Company<span className="font-serif text-2xl font-normal italic">Hub</span>
         </Link>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-6">
           <Link
             href="#products"
-            className="hidden text-gray-600 hover:text-indigo-600 sm:inline"
+            className="hidden text-sm text-gray-600 hover:text-forest-700 sm:inline"
           >
             Products
           </Link>
 
           <Link
             href="#plans"
-            className="hidden text-gray-600 hover:text-indigo-600 sm:inline"
+            className="hidden text-sm text-gray-600 hover:text-forest-700 sm:inline"
           >
             Plans
           </Link>
 
           {!loading && user ? (
             <>
-              <span className="max-w-48 truncate text-sm font-medium text-gray-700">
+              <span className="max-w-32 truncate text-sm font-medium text-gray-700 sm:max-w-48">
                 {user.name || user.email || 'Logged in'}
               </span>
 
@@ -123,7 +123,7 @@ export default function Navbar({ onLogin, onRegister }: NavbarProps) {
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-full border border-forest-200 px-4 py-2 text-sm font-medium text-forest-800 hover:bg-forest-50 disabled:opacity-50"
               >
                 {loggingOut ? 'Logging out...' : 'Logout'}
               </button>
@@ -133,7 +133,7 @@ export default function Navbar({ onLogin, onRegister }: NavbarProps) {
               <button
                 type="button"
                 onClick={onLogin}
-                className="font-medium text-gray-700 hover:text-indigo-600"
+                className="text-sm font-medium text-gray-700 hover:text-forest-700"
               >
                 Login
               </button>
@@ -141,7 +141,7 @@ export default function Navbar({ onLogin, onRegister }: NavbarProps) {
               <button
                 type="button"
                 onClick={onRegister}
-                className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700"
+                className="rounded-full bg-forest-700 px-5 py-2 text-sm font-medium text-white hover:bg-forest-800"
               >
                 Register
               </button>

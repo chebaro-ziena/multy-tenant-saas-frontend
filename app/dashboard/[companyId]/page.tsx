@@ -40,33 +40,36 @@ export default function CompanyOverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <p className="text-sm font-semibold uppercase tracking-widest text-indigo-400">
+      <p className="text-sm font-semibold uppercase tracking-widest text-forest-700">
         Company workspace
       </p>
 
       <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">
-            Dashboard overview
+          <h1 className="text-3xl font-semibold sm:text-4xl">
+            Dashboard{" "}
+            <span className="font-serif text-4xl font-normal italic text-forest-700 sm:text-5xl">
+              overview
+            </span>
           </h1>
-          <p className="mt-2 text-slate-400">
+          <p className="mt-2 text-gray-500">
             Manage your business from one workspace.
           </p>
         </div>
 
-        <span className="w-fit rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-400">
+        <span className="w-fit rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700">
           Workspace selected
         </span>
       </div>
 
-      <div className="mt-8 rounded-2xl border border-white/10 bg-gradient-to-r from-indigo-600/20 to-slate-900 p-6 sm:p-8">
-        <p className="text-sm text-slate-400">Company ID</p>
-        <p className="mt-2 break-all font-mono text-sm text-slate-200">
+      <div className="mt-8 rounded-2xl border border-forest-100 bg-gradient-to-r from-forest-100 to-white p-6 sm:p-8">
+        <p className="text-sm text-gray-500">Company ID</p>
+        <p className="mt-2 break-all font-mono text-sm text-gray-700">
           <Suspense fallback={<span>Loading workspace...</span>}>
             <CompanyId />
           </Suspense>
         </p>
-        <p className="mt-4 text-sm text-slate-400">
+        <p className="mt-4 text-sm text-gray-500">
           This workspace is identified by its company ID. Company details
           can be loaded here once the backend exposes a company details endpoint.
         </p>
@@ -76,15 +79,15 @@ export default function CompanyOverviewPage() {
         {cards.map((card) => (
           <article
             key={card.title}
-            className="rounded-2xl border border-white/10 bg-slate-900 p-6 transition hover:border-indigo-400/40"
+            className="rounded-3xl border border-forest-100 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
           >
             <h2 className="text-xl font-semibold">{card.title}</h2>
-            <p className="mt-3 min-h-12 text-sm leading-6 text-slate-400">
+            <p className="mt-3 min-h-12 text-sm leading-6 text-gray-500">
               {card.description}
             </p>
             <Link
               href={card.href}
-              className="mt-5 inline-flex rounded-lg bg-white/5 px-4 py-2.5 text-sm font-semibold text-indigo-300 hover:bg-white/10"
+              className="mt-5 inline-flex rounded-lg bg-forest-50/60 px-4 py-2.5 text-sm font-semibold text-forest-700 hover:bg-forest-100"
             >
               {card.action} →
             </Link>

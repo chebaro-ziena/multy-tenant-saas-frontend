@@ -1,3 +1,5 @@
+import { isRateLimited, rateLimitMessage } from './rateLimit';
+
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -16,6 +18,10 @@ export async function apiRequest<T>(
   });
 
   const data = await response.json().catch(() => ({}));
+
+  if (isRateLimited(response)) {
+    throw new Error(rateLimitMessage());
+  }
 
   if (!response.ok) {
     throw new Error(

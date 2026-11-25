@@ -37,10 +37,10 @@ export default function ChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-t border-white/10 p-4"
+      className="border-t border-forest-100 p-4"
     >
       {closed ? (
-  <p className="text-center text-sm text-slate-400">
+  <p className="text-center text-sm text-gray-500">
     This conversation is closed.
   </p>
 ) : (
@@ -56,13 +56,13 @@ export default function ChatInput({
         connected ? 'Type your message...' : 'Connecting...'
       }
       maxLength={5000}
-      className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-sm outline-none focus:border-indigo-500 disabled:opacity-50"
+      className="min-w-0 flex-1 rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 text-sm outline-none focus:border-forest-200 disabled:opacity-50"
     />
 
     <button
       type="submit"
       disabled={!message.trim() || sending || !connected}
-      className="rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold disabled:opacity-40"
+      className="rounded-full bg-forest-700 text-white px-5 py-3 text-sm font-semibold disabled:opacity-40"
     >
       {sending ? 'Sending...' : 'Send'}
     </button>

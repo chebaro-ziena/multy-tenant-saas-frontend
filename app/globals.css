@@ -10,6 +10,20 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-instrument-serif);
+}
+
+/* Storefront palette: deep forest green + warm cream (public pages). */
+@theme {
+  --color-forest-50: #f1f5f2;
+  --color-forest-100: #dfe9e2;
+  --color-forest-200: #bcd3c4;
+  --color-forest-500: #3f7a5c;
+  --color-forest-600: #2f6249;
+  --color-forest-700: #234d3a;
+  --color-forest-800: #1a3b2d;
+  --color-forest-900: #122a20;
+  --color-cream: #f7f5ef;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,5 +36,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }

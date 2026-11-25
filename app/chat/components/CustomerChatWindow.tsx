@@ -34,7 +34,7 @@ export default function CustomerChatWindow({
   }, [messages, companyTyping]);
 
   return (
-    <div className="flex-1 space-y-4 overflow-y-auto bg-gray-50 p-5">
+    <div className="flex-1 space-y-4 overflow-y-auto bg-cream p-5">
       {error && (
         <p
           role="alert"
@@ -57,22 +57,14 @@ export default function CustomerChatWindow({
         </div>
       )}
 
-      {messages.map((message) => {
-  console.log({
-    senderId: message.senderId,
-    currentUserId,
-    isCustomer: message.senderId === currentUserId,
-  });
-
-  return (
-    <ChatMessageBubble
-      key={message.id}
-      content={message.content}
-      createdAt={message.createdAt}
-      isCustomer={message.senderId === currentUserId}
-    />
-  );
-})}
+      {messages.map((message) => (
+        <ChatMessageBubble
+          key={message.id}
+          content={message.content}
+          createdAt={message.createdAt}
+          isCustomer={message.senderId === currentUserId}
+        />
+      ))}
 
       {companyTyping && (
         <p className="text-sm italic text-gray-500">

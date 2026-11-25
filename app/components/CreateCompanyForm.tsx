@@ -189,7 +189,7 @@ useEffect(() => {
 
   if (loading) {
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-6">
+      <section className="mx-auto max-w-2xl rounded-3xl border border-forest-100 bg-white p-6 sm:p-8">
         <p className="text-gray-500">Loading your account...</p>
       </section>
     );
@@ -197,7 +197,7 @@ useEffect(() => {
 
   if (!loggedIn) {
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-6 text-center">
+      <section className="mx-auto max-w-2xl rounded-3xl border border-forest-100 bg-white p-6 sm:p-8 text-center">
         <h2 className="text-2xl font-semibold text-gray-900">
           Create your company
         </h2>
@@ -209,7 +209,7 @@ useEffect(() => {
           onClick={() =>
             window.dispatchEvent(new Event("companyhub-open-login"))
           }
-          className="mt-5 rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 rounded-full bg-forest-700 px-5 py-3 font-semibold text-white hover:bg-forest-800"
         >
           Log in
         </button>
@@ -219,22 +219,35 @@ useEffect(() => {
 
   if (subscription?.companyId) {
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-6 text-center">
-        <h2 className="text-2xl font-semibold text-gray-900">
-          Your company
-        </h2>
-        <p className="mt-2 text-gray-600">
-          Your subscription is already linked to a company.
-        </p>
-        <button
-          type="button"
-          onClick={() =>
-            router.push(`/dashboard/${subscription.companyId}`)
-          }
-          className="mt-5 rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
-        >
-          Open company dashboard
-        </button>
+      <section className="relative mx-auto max-w-2xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-forest-800 via-forest-700 to-forest-900 p-8 text-center text-white sm:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-forest-500/30 blur-3xl"
+        />
+        <div className="relative">
+          <p className="text-xs uppercase tracking-[0.2em] text-forest-200">
+            Your workspace is ready
+          </p>
+          <h2 className="mt-3 text-2xl font-semibold sm:text-3xl">
+            Manage your{" "}
+            <span className="font-serif text-3xl font-normal italic sm:text-4xl">
+              company
+            </span>
+          </h2>
+          <p className="mt-2 text-sm text-forest-100/80">
+            Your subscription is linked to a company. Products, team and
+            live chat are waiting in your dashboard.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              router.push(`/dashboard/${subscription.companyId}`)
+            }
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-forest-800 transition hover:bg-forest-50"
+          >
+            Go to dashboard <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </section>
     );
   }
@@ -244,7 +257,7 @@ useEffect(() => {
     subscription?.plan !== "PAID"
   ) {
     return (
-      <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-6 text-center">
+      <section className="mx-auto max-w-2xl rounded-3xl border border-forest-100 bg-white p-6 sm:p-8 text-center">
         <h2 className="text-2xl font-semibold text-gray-900">
           Create your company
         </h2>
@@ -254,7 +267,7 @@ useEffect(() => {
         </p>
         <a
           href="#plans"
-          className="mt-5 inline-block rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700"
+          className="mt-5 inline-block rounded-full bg-forest-700 px-5 py-3 font-semibold text-white hover:bg-forest-800"
         >
           View plans
         </a>
@@ -263,7 +276,7 @@ useEffect(() => {
   }
 
   return (
-    <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-6">
+    <section className="mx-auto max-w-2xl rounded-3xl border border-forest-100 bg-white p-6 sm:p-8">
       <h2 className="text-2xl font-semibold text-gray-900">
         Create your company
       </h2>
@@ -293,7 +306,7 @@ useEffect(() => {
             minLength={2}
             maxLength={150}
             placeholder="My Store"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+            className="w-full rounded-xl border border-forest-100 bg-cream px-4 py-3 text-gray-900 outline-none focus:border-forest-500"
           />
         </div>
 
@@ -323,7 +336,7 @@ useEffect(() => {
             maxLength={180}
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             placeholder="my-store"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+            className="w-full rounded-xl border border-forest-100 bg-cream px-4 py-3 text-gray-900 outline-none focus:border-forest-500"
           />
           <p className="mt-1 text-sm text-gray-500">
             Use lowercase letters, numbers, and single hyphens.
@@ -333,7 +346,7 @@ useEffect(() => {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-full bg-forest-700 px-5 py-3 font-semibold text-white hover:bg-forest-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? "Creating company..." : "Create company"}
         </button>

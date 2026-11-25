@@ -9,7 +9,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { getChatSocket } from "../lib/socket";
+import { emitWithAck, getChatSocket } from "../lib/socket";
+import { useMessageSound } from "../lib/useMessageSound";
 import type { Socket } from "socket.io-client";
 
 import CustomerChatWindow, {
@@ -71,10 +72,15 @@ function CustomerChatContent() {
   const [sending, setSending] = useState(false);
   const [companyTyping, setCompanyTyping] = useState(false);
   const [error, setError] = useState("");
+  // Set when a company admin deletes this conversation while it's open.
+  const [deleted, setDeleted] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
+  const currentUserIdRef = useRef("");
   const typingTimeoutRef =
     useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const playMessageSound = useMessageSound();
 
   // Add a message without creating duplicates.
   const addMessage = useCallback((message: ChatMessage) => {
@@ -129,12 +135,16 @@ function CustomerChatContent() {
 
         if (controller.signal.aborted) return;
 
-        // Your API returns userId, not id.
-        if (!userData.user) {
+        // /auth/me returns { user: { userId, ... } }.
+        const userId: string | undefined =
+          userData.user?.userId ?? userData.user?.id;
+
+        if (!userId) {
           throw new Error("User ID was not returned by the API.");
         }
 
-        setCurrentUserId(userData.user);
+        currentUserIdRef.current = userId;
+        setCurrentUserId(userId);
 
         const items: ChatMessage[] = Array.isArray(messagesData)
           ? messagesData
@@ -177,13 +187,20 @@ function CustomerChatContent() {
     };
 
     const handleNewMessage = (message: ChatMessage) => {
-      if (message.conversationId === conversationId) {
-        addMessage(message);
+      if (message.conversationId !== conversationId) return;
+
+      addMessage(message);
+
+      // Play sound only for incoming messages from the company.
+      const userId = currentUserIdRef.current;
+      if (userId && message.senderId !== userId) {
+        playMessageSound(message.id);
       }
     };
 
     const handleTyping = (data: TypingEvent) => {
       if (data.conversationId !== conversationId) return;
+      if (data.userId === currentUserIdRef.current) return;
 
       setCompanyTyping(true);
 
@@ -199,6 +216,14 @@ function CustomerChatContent() {
     socket.on("new_message", handleNewMessage);
     socket.on("typing", handleTyping);
 
+    const handleConversationDeleted = (data: { conversationId: string }) => {
+      if (data.conversationId === conversationId) {
+        setDeleted(true);
+      }
+    };
+
+    socket.on("conversation_deleted", handleConversationDeleted);
+
     if (socket.connected) {
       joinConversation();
     } else {
@@ -211,6 +236,7 @@ function CustomerChatContent() {
     return () => {
       socket.off("new_message", handleNewMessage);
       socket.off("typing", handleTyping);
+      socket.off("conversation_deleted", handleConversationDeleted);
       socket.off("connect", joinConversation);
 
       if (socket.connected) {
@@ -224,7 +250,7 @@ function CustomerChatContent() {
 
       socketRef.current = null;
     };
-  }, [conversationId, addMessage]);
+  }, [conversationId, addMessage, playMessageSound]);
 
   // Send message through Socket.IO.
   const sendMessage = () => {
@@ -243,30 +269,28 @@ function CustomerChatContent() {
     setSending(true);
     setError("");
 
-    socket.timeout(10000).emit(
-      "send_message",
-      {
-        conversationId,
-        content,
-      },
-      (
-        timeoutError: Error | null,
-        response: SendMessageAck
-      ) => {
-        setSending(false);
+    void emitWithAck<SendMessageAck>(socket, "send_message", {
+      conversationId,
+      content,
+    }).then((result) => {
+      setSending(false);
 
-        if (timeoutError || !response?.success) {
-          setError("Message could not be sent. Please try again.");
-          return;
-        }
-
-        if (response.message) {
-          addMessage(response.message);
-        }
-
-        setMessageInput("");
+      if (!result.ok || !result.data?.success) {
+        // Show the backend's reason (e.g. rate limit) when it gives one
+        setError(
+          result.ok
+            ? "Message could not be sent. Please try again."
+            : result.message
+        );
+        return;
       }
-    );
+
+      if (result.data.message) {
+        addMessage(result.data.message);
+      }
+
+      setMessageInput("");
+    });
   };
 
   // Notify the company representative while typing.
@@ -292,7 +316,7 @@ function CustomerChatContent() {
 
           <button
             onClick={() => router.push("/")}
-            className="mt-4 rounded-lg bg-black px-4 py-2 text-white"
+            className="mt-4 rounded-full bg-forest-700 px-5 py-2.5 text-white hover:bg-forest-800"
           >
             Back to Home
           </button>
@@ -303,36 +327,50 @@ function CustomerChatContent() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-gray-50">
+      <main className="flex min-h-screen items-center justify-center bg-cream">
         <p className="text-gray-500">Loading conversation...</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="mx-auto flex h-[80vh] max-w-4xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <main className="min-h-screen bg-cream px-4 py-8">
+      <div className="mx-auto flex h-[80vh] max-w-4xl flex-col overflow-hidden rounded-[2rem] bg-white shadow-sm ring-1 ring-forest-100">
 
         {/* Chat Header */}
-        <header className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
-          <div>
-            <h1 className="text-lg font-bold text-gray-900">
-              Company Support
-            </h1>
+        <header className="flex items-center justify-between gap-3 bg-gradient-to-br from-forest-800 via-forest-700 to-forest-900 px-6 py-5 text-white">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              aria-label="Back to home"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-white/20 transition hover:bg-white/10"
+            >
+              <span aria-hidden="true">←</span>
+            </button>
 
-            <p className="text-sm text-gray-500">
-              Ask us anything about our products.
-            </p>
+            <div>
+              <h1 className="text-lg font-semibold">
+                Company{" "}
+                <span className="font-serif text-xl font-normal italic">
+                  Support
+                </span>
+              </h1>
+
+              <p className="text-xs text-forest-100/80">
+                Ask us anything about our products.
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
             <span
-              className={`h-2.5 w-2.5 rounded-full ${
-                connected ? "bg-green-500" : "bg-red-500"
+              className={`size-2 rounded-full ${
+                connected ? "bg-emerald-300" : "bg-red-400"
               }`}
             />
 
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-forest-50">
               {connected ? "Connected" : "Disconnected"}
             </span>
           </div>
@@ -347,14 +385,29 @@ function CustomerChatContent() {
         />
 
         {/* Chat Input */}
-        <CustomerChatInput
-          value={messageInput}
-          connected={connected}
-          sending={sending}
-          onChange={setMessageInput}
-          onSend={sendMessage}
-          onTyping={handleTyping}
-        />
+        {deleted ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-forest-100 bg-cream px-5 py-4">
+            <p role="status" className="text-sm text-gray-600">
+              This conversation was deleted by the company.
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="rounded-full bg-forest-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-800"
+            >
+              Back to products
+            </button>
+          </div>
+        ) : (
+          <CustomerChatInput
+            value={messageInput}
+            connected={connected}
+            sending={sending}
+            onChange={setMessageInput}
+            onSend={sendMessage}
+            onTyping={handleTyping}
+          />
+        )}
       </div>
     </main>
   );

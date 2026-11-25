@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { isTeamMemberAnywhere } from '../../../lib/auth';
+import { useDashboardAccess } from '../components/DashboardAccess';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -77,6 +79,10 @@ export default function SubscriptionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  // Admin here but TEAM_MEMBER in another company → hide upgrade (backend blocks it).
+  const subscriptionBlocked = isTeamMemberAnywhere(
+    useDashboardAccess().me.memberships,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -137,7 +143,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <p className="text-sm font-semibold text-indigo-400">
+      <p className="text-sm font-semibold text-forest-700">
         BILLING
       </p>
 
@@ -145,43 +151,43 @@ export default function SubscriptionPage() {
         Plans and subscription
       </h1>
 
-      <p className="mt-2 text-slate-400">
+      <p className="mt-2 text-gray-500">
         Manage your business subscription and billing plan.
       </p>
 
       {/* Current subscription */}
-      <section className="mt-8 rounded-2xl border border-indigo-400/30 bg-slate-900 p-6">
+      <section className="mt-8 rounded-2xl border border-forest-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-gray-500">
               YOUR CURRENT PLAN
             </p>
 
             {loading ? (
-              <p className="mt-2 text-slate-400">
+              <p className="mt-2 text-gray-500">
                 Loading subscription...
               </p>
             ) : (
-              <h2 className="mt-2 text-3xl font-bold text-white">
+              <h2 className="mt-2 text-3xl font-bold text-gray-900">
                 {currentPlan}
               </h2>
             )}
           </div>
 
           {!loading && !error && (
-            <span className="rounded-full bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-400">
+            <span className="rounded-full bg-emerald-400/10 px-4 py-2 text-sm font-semibold text-emerald-700">
               {subscriptionStatus}
             </span>
           )}
         </div>
 
         {!loading && !error && (
-          <div className="mt-6 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
+          <div className="mt-6 grid gap-4 border-t border-forest-100 pt-5 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-gray-500">
                 Subscription type
               </p>
-              <p className="mt-1 font-medium text-white">
+              <p className="mt-1 font-medium text-gray-900">
                 {currentPlan === 'PAID'
                   ? '$20 / month'
                   : 'Free plan'}
@@ -189,10 +195,10 @@ export default function SubscriptionPage() {
             </div>
 
             <div>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-gray-500">
                 Current period ends
               </p>
-              <p className="mt-1 font-medium text-white">
+              <p className="mt-1 font-medium text-gray-900">
                 {formatDate(periodEnd)}
               </p>
             </div>
@@ -200,7 +206,7 @@ export default function SubscriptionPage() {
         )}
 
         {error && (
-          <p role="alert" className="mt-4 text-sm text-red-400">
+          <p role="alert" className="mt-4 text-sm text-red-600">
             {error}
           </p>
         )}
@@ -208,11 +214,11 @@ export default function SubscriptionPage() {
 
       {/* Available plans */}
       <div className="mt-10">
-        <h2 className="text-xl font-bold text-white">
+        <h2 className="text-xl font-bold text-gray-900">
           Available plans
         </h2>
 
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-gray-500">
           Choose the plan that suits your business.
         </p>
       </div>
@@ -224,29 +230,29 @@ export default function SubscriptionPage() {
           return (
             <section
               key={plan.name}
-              className={`rounded-2xl border bg-slate-900 p-7 ${
+              className={`rounded-2xl border bg-white p-7 ${
                 isCurrent
-                  ? 'border-indigo-400'
-                  : 'border-white/10'
+                  ? 'border-forest-200'
+                  : 'border-forest-100'
               }`}
             >
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-indigo-300">
+                <p className="text-sm font-semibold text-forest-700">
                   {plan.name}
                 </p>
 
                 {isCurrent && (
-                  <span className="rounded-full bg-indigo-500/15 px-3 py-1 text-xs font-semibold text-indigo-300">
+                  <span className="rounded-full bg-forest-50 px-3 py-1 text-xs font-semibold text-forest-700">
                     Current plan
                   </span>
                 )}
               </div>
 
-              <h3 className="mt-4 text-3xl font-bold text-white">
+              <h3 className="mt-4 text-3xl font-bold text-gray-900">
                 {plan.price}
               </h3>
 
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-gray-500">
                 {plan.description}
               </p>
 
@@ -254,14 +260,20 @@ export default function SubscriptionPage() {
                 {plan.features.map((feature) => (
                   <li
                     key={feature}
-                    className="flex gap-3 text-sm text-slate-300"
+                    className="flex gap-3 text-sm text-gray-600"
                   >
-                    <span className="text-emerald-400">✓</span>
+                    <span className="text-emerald-700">✓</span>
                     {feature}
                   </li>
                 ))}
               </ul>
 
+              {subscriptionBlocked && !isCurrent ? (
+                <p className="mt-8 rounded-xl bg-forest-50/60 px-4 py-3 text-center text-sm text-gray-500">
+                  Not available while you&apos;re a team member in another
+                  company.
+                </p>
+              ) : (
               <button
                 type="button"
                 disabled={loading || isCurrent}
@@ -272,7 +284,7 @@ export default function SubscriptionPage() {
                       : 'You are already using the Free plan.',
                   );
                 }}
-                className="mt-8 w-full rounded-xl border border-white/10 px-4 py-3 font-semibold text-white transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-8 w-full rounded-xl border border-forest-100 px-4 py-3 font-semibold text-gray-900 transition hover:bg-forest-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isCurrent
                   ? 'Your current plan'
@@ -280,6 +292,7 @@ export default function SubscriptionPage() {
                     ? 'Upgrade to Paid'
                     : 'Switch to Free'}
               </button>
+              )}
             </section>
           );
         })}
@@ -288,7 +301,7 @@ export default function SubscriptionPage() {
       {message && (
         <p
           role="status"
-          className="mt-5 rounded-xl bg-white/5 p-4 text-sm text-slate-300"
+          className="mt-5 rounded-xl bg-forest-50/60 p-4 text-sm text-gray-600"
         >
           {message}
         </p>

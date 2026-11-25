@@ -66,12 +66,12 @@ useEffect(() => {
   }
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-slate-900 p-6">
+    <section className="rounded-2xl border border-forest-100 bg-white p-6">
       <h2 className="text-xl font-semibold">Add a product</h2>
 
       <form onSubmit={handleSubmit} className="mt-5 grid gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="productName" className="mb-2 block text-sm text-slate-300">
+          <label htmlFor="productName" className="mb-2 block text-sm text-gray-600">
             Product name
           </label>
           <input
@@ -81,12 +81,12 @@ useEffect(() => {
               onChange={(e) => update('name', e.target.value)}
               required
               placeholder="Enter product name"
-              className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-500"
+              className="w-full rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 outline-none focus:border-forest-200"
             />
         </div>
 
         <div>
-          <label htmlFor="productPrice" className="mb-2 block text-sm text-slate-300">
+          <label htmlFor="productPrice" className="mb-2 block text-sm text-gray-600">
             Price
           </label>
           <input
@@ -98,19 +98,19 @@ useEffect(() => {
             onChange={(e) => update('price', e.target.value)}
             required
             placeholder="29.99"
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 outline-none focus:border-forest-200"
           />
         </div>
 
         <div>
-          <label htmlFor="currency" className="mb-2 block text-sm text-slate-300">
+          <label htmlFor="currency" className="mb-2 block text-sm text-gray-600">
             Currency
           </label>
           <select
             id="currency"
             value={form.currency}
             onChange={(e) => update('currency', e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 outline-none focus:border-forest-200"
           >
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
@@ -119,7 +119,7 @@ useEffect(() => {
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="description" className="mb-2 block text-sm text-slate-300">
+          <label htmlFor="description" className="mb-2 block text-sm text-gray-600">
             Description
           </label>
           <textarea
@@ -129,12 +129,12 @@ useEffect(() => {
             rows={3}
             maxLength={5000}
             placeholder="Describe your product..."
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-500"
+            className="w-full rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 outline-none focus:border-forest-200"
           />
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="productImage" className="mb-2 block text-sm text-slate-300">
+          <label htmlFor="productImage" className="mb-2 block text-sm text-gray-600">
             Product image
           </label>
 
@@ -143,7 +143,7 @@ useEffect(() => {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-            className="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-500 file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-indigo-400"
+            className="block w-full text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-forest-700 file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-forest-800"
           />
 
           {preview && (
@@ -151,29 +151,29 @@ useEffect(() => {
               <img
                 src={preview}
                 alt="Product preview"
-                className="h-40 w-40 rounded-xl border border-white/10 object-cover"
+                className="h-40 w-40 rounded-xl border border-forest-100 object-cover"
               />
               <button
                 type="button"
                 onClick={() => setImage(null)}
-                className="mt-2 text-sm text-red-300 hover:text-red-200"
+                className="mt-2 text-sm text-red-600 hover:text-red-700"
               >
                 Remove image
               </button>
             </div>
           )}
 
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-gray-400">
             JPEG, PNG, or WebP. Maximum size: 5 MB.
           </p>
         </div>
 
-        <label className="flex items-center gap-3 text-sm text-slate-300 sm:col-span-2">
+        <label className="flex items-center gap-3 text-sm text-gray-600 sm:col-span-2">
           <input
             type="checkbox"
             checked={form.isPublished}
             onChange={(e) => update('isPublished', e.target.checked)}
-            className="size-4 accent-indigo-500"
+            className="size-4 accent-forest-700"
           />
           Publish immediately
         </label>
@@ -181,7 +181,7 @@ useEffect(() => {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-indigo-500 px-5 py-3 font-semibold transition hover:bg-indigo-400 disabled:opacity-50 sm:col-span-2"
+          className="rounded-full bg-forest-700 text-white px-5 py-3 font-semibold transition hover:bg-forest-800 disabled:opacity-50 sm:col-span-2"
         >
           {saving ? 'Saving...' : 'Create product'}
         </button>

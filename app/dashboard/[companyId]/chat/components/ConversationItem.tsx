@@ -23,14 +23,14 @@ export default function ConversationItem({
   return (
     <button
       onClick={onClick}
-      className={`w-full border-b border-white/5 p-4 text-left transition hover:bg-slate-800 ${
+      className={`w-full border-b border-forest-50 p-4 text-left transition hover:bg-forest-50 ${
         active
-          ? 'border-l-2 border-l-indigo-500 bg-indigo-500/10'
+          ? 'border-l-2 border-l-forest-600 bg-forest-50'
           : ''
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-500/20 font-semibold text-indigo-300">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-forest-50 font-semibold text-forest-700">
           {customerName.charAt(0).toUpperCase()}
         </div>
 
@@ -40,20 +40,20 @@ export default function ConversationItem({
               {customerName}
             </p>
 
-            <span className="shrink-0 text-[10px] text-slate-500">
+            <span className="shrink-0 text-[10px] text-gray-400">
               {time}
             </span>
           </div>
 
-          <p className="mt-1 truncate text-xs text-slate-400">
+          <p className="mt-1 truncate text-xs text-gray-500">
             {conversation.customer?.email || 'Customer conversation'}
           </p>
 
           <span
             className={`mt-2 inline-block rounded-full px-2 py-0.5 text-[10px] ${
               conversation.status === 'OPEN'
-                ? 'bg-emerald-500/10 text-emerald-400'
-                : 'bg-slate-700 text-slate-400'
+                ? 'bg-emerald-500/10 text-emerald-700'
+                : 'bg-gray-100 text-gray-500'
             }`}
           >
             {conversation.status}

@@ -6,7 +6,8 @@ import {
   useState,
 } from 'react';
 
-import { getChatSocket } from '../../../../lib/socket';
+import { emitWithAck, getChatSocket } from '../../../../lib/socket';
+import { useMessageSound } from '../../../../lib/useMessageSound';
 
 import type {
   Conversation,
@@ -31,23 +32,41 @@ export function useChat(companyId: string) {
   const [connected, setConnected] = useState(false);
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState('');
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   const selectedConversationRef = useRef<string | null>(null);
+  // Ref (not state) so socket listeners always see the latest value
+  // without re-subscribing / reconnecting the socket.
+  const currentUserIdRef = useRef<string | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const messageAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize notification sound and load current user
+  const playMessageSound = useMessageSound();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Drop a conversation from the list; clear the panel if it was open.
+  const removeConversationFromState = useCallback((conversationId: string) => {
+    setConversations((previous) =>
+      previous.filter((conversation) => conversation.id !== conversationId),
+    );
+
+    if (selectedConversationRef.current === conversationId) {
+      selectedConversationRef.current = null;
+      setSelectedConversation(null);
+      setMessages([]);
+      setTyping(false);
+    }
+  }, []);
+
+  // Load current user
   useEffect(() => {
-    messageAudioRef.current = new Audio('/sounds/message.mp3');
-    messageAudioRef.current.volume = 0.5;
+    const controller = new AbortController();
 
     const loadCurrentUser = async () => {
       try {
         const response = await fetch(`${API_URL}/auth/me`, {
           credentials: 'include',
+          signal: controller.signal,
         });
 
         if (!response.ok) {
@@ -55,12 +74,14 @@ export function useChat(companyId: string) {
         }
 
         const data = await response.json();
-        const userId = data.user?.userId ?? data.user?.id;
+        const userId: string | undefined =
+          data.user?.userId ?? data.user?.id;
 
-        if (userId) {
-          setCurrentUserId(userId);
+        if (userId && !controller.signal.aborted) {
+          currentUserIdRef.current = userId;
         }
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error('Failed to load current user:', err);
       }
     };
@@ -68,21 +89,8 @@ export function useChat(companyId: string) {
     loadCurrentUser();
 
     return () => {
-      messageAudioRef.current = null;
+      controller.abort();
     };
-  }, []);
-
-  // Play notification sound
-  const playMessageSound = useCallback(() => {
-    const audio = messageAudioRef.current;
-
-    if (!audio) return;
-
-    audio.currentTime = 0;
-
-    audio.play().catch(() => {
-      // Browser may block audio until the user interacts with the page.
-    });
   }, []);
 
   // Load company conversations
@@ -200,6 +208,12 @@ export function useChat(companyId: string) {
     };
 
     const handleNewMessage = (newMessage: Message) => {
+      // Play sound only for incoming messages (not sent by this admin).
+      const userId = currentUserIdRef.current;
+      if (userId && newMessage.senderId !== userId) {
+        playMessageSound(newMessage.id);
+      }
+
       if (
         newMessage.conversationId === selectedConversationRef.current
       ) {
@@ -207,14 +221,6 @@ export function useChat(companyId: string) {
           // Prevent duplicate messages
           if (previous.some((item) => item.id === newMessage.id)) {
             return previous;
-          }
-
-          // Play sound only for messages sent by another user
-          if (
-            currentUserId &&
-            newMessage.senderId !== currentUserId
-          ) {
-            playMessageSound();
           }
 
           return [...previous, newMessage];
@@ -243,7 +249,7 @@ export function useChat(companyId: string) {
     const handleTyping = (data: TypingEvent) => {
       if (
         data.conversationId !== selectedConversationRef.current ||
-        data.userId === currentUserId
+        data.userId === currentUserIdRef.current
       ) {
         return;
       }
@@ -260,10 +266,16 @@ export function useChat(companyId: string) {
       }, 2000);
     };
 
+    // Another admin (or another tab) deleted a conversation.
+    const handleConversationDeleted = (data: { conversationId: string }) => {
+      removeConversationFromState(data.conversationId);
+    };
+
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('new_message', handleNewMessage);
     socket.on('typing', handleTyping);
+    socket.on('conversation_deleted', handleConversationDeleted);
 
     if (socket.connected) {
       setConnected(true);
@@ -282,6 +294,7 @@ export function useChat(companyId: string) {
       socket.off('disconnect', handleDisconnect);
       socket.off('new_message', handleNewMessage);
       socket.off('typing', handleTyping);
+      socket.off('conversation_deleted', handleConversationDeleted);
 
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
@@ -290,7 +303,7 @@ export function useChat(companyId: string) {
 
       socket.disconnect();
     };
-  }, [currentUserId, playMessageSound]);
+  }, [playMessageSound, removeConversationFromState]);
 
   // Select conversation
   const selectConversation = useCallback(
@@ -373,29 +386,24 @@ export function useChat(companyId: string) {
         setSending(true);
         setError('');
 
-        socket.timeout(10000).emit(
-          'send_message',
-          {
-            conversationId: selectedConversation.id,
-            content: content.trim(),
-          },
-          (
-            timeoutError: Error | null,
-            response: SocketAck,
-          ) => {
-            setSending(false);
+        void emitWithAck<SocketAck>(socket, 'send_message', {
+          conversationId: selectedConversation.id,
+          content: content.trim(),
+        }).then((result) => {
+          setSending(false);
 
-            if (timeoutError || !response?.success) {
-              setError(
-                response?.message || 'Failed to send message',
-              );
-              resolve(false);
-              return;
-            }
+          if (!result.ok || !result.data?.success) {
+            setError(
+              result.ok
+                ? result.data?.message || 'Failed to send message'
+                : result.message,
+            );
+            resolve(false);
+            return;
+          }
 
-            resolve(true);
-          },
-        );
+          resolve(true);
+        });
       });
     },
     [selectedConversation, sending],
@@ -414,6 +422,48 @@ export function useChat(companyId: string) {
     }
   }, [selectedConversation]);
 
+  // Delete a conversation and its messages (backend allows company ADMIN only).
+  const deleteConversation = useCallback(
+    async (conversationId: string): Promise<boolean> => {
+      setDeletingId(conversationId);
+      setError('');
+
+      try {
+        const response = await fetch(
+          `${API_URL}/chat/conversations/${encodeURIComponent(conversationId)}`,
+          { method: 'DELETE', credentials: 'include' },
+        );
+
+        if (!response.ok) {
+          const data: unknown = await response.json().catch(() => null);
+          const message =
+            typeof data === 'object' &&
+            data !== null &&
+            'message' in data &&
+            typeof data.message === 'string'
+              ? data.message
+              : 'Could not delete the conversation.';
+          throw new Error(
+            response.status === 403
+              ? 'Only company admins can delete conversations.'
+              : message,
+          );
+        }
+
+        removeConversationFromState(conversationId);
+        return true;
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Could not delete the conversation.',
+        );
+        return false;
+      } finally {
+        setDeletingId(null);
+      }
+    },
+    [removeConversationFromState],
+  );
+
   return {
     conversations,
     selectedConversation,
@@ -427,6 +477,8 @@ export function useChat(companyId: string) {
     selectConversation,
     sendMessage,
     emitTyping,
+    deleteConversation,
+    deletingId,
   };
 }
 

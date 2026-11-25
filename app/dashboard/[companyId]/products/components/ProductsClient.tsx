@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
+import { isRateLimited, rateLimitMessage } from '../../../../lib/rateLimit';
 
 import AddProductForm from './AddProductForm';
 import ProductsList from './ProductsList';
@@ -30,6 +31,10 @@ async function apiRequest<T>(
   });
 
   const result = await response.json().catch(() => null);
+
+  if (isRateLimited(response)) {
+    throw new Error(rateLimitMessage());
+  }
 
   if (!response.ok) {
     console.error('API Error:', result);
@@ -212,25 +217,25 @@ const handleCreateProduct = async (formData: FormData) => {
   return (
     <div className="mx-auto max-w-6xl">
       <div>
-        <p className="text-sm font-semibold tracking-wider text-indigo-400">
+        <p className="text-sm font-semibold tracking-wider text-forest-700">
           CATALOG MANAGEMENT
         </p>
 
         <h1 className="mt-2 text-3xl font-bold">Products</h1>
 
-        <p className="mt-2 text-slate-400">
+        <p className="mt-2 text-gray-500">
           Manage your company products and control what customers can see.
         </p>
       </div>
 
       {error && (
-        <div role="alert" className="mt-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+        <div role="alert" className="mt-6 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-600">
           {error}
         </div>
       )}
 
       {notice && (
-        <div role="status" className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+        <div role="status" className="mt-6 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-700">
           {notice}
         </div>
       )}

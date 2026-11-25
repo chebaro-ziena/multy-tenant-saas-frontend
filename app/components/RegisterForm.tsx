@@ -2,6 +2,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { isRateLimited, rateLimitMessage } from '../lib/rateLimit';
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
@@ -40,6 +41,10 @@ export default function RegisterForm({
 
       const data = await response.json().catch(() => ({}));
 
+      if (isRateLimited(response)) {
+        throw new Error(rateLimitMessage('register'));
+      }
+
       if (!response.ok) {
         throw new Error(
           Array.isArray(data.message)
@@ -72,14 +77,19 @@ export default function RegisterForm({
 
   return (
     <div>
-      <h2 className="text-3xl font-bold">Create your account</h2>
-      <p className="mt-2 text-sm text-slate-400">
+      <h2 className="text-3xl font-semibold text-gray-900">
+        Create your{" "}
+        <span className="font-serif text-4xl font-normal italic text-forest-700">
+          account
+        </span>
+      </h2>
+      <p className="mt-2 text-sm text-gray-500">
         Get started with your company workspace.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
-          <label htmlFor="register-name" className="mb-2 block text-sm">
+          <label htmlFor="register-name" className="mb-2 block text-sm font-medium text-gray-700">
             Full name
           </label>
           <input
@@ -91,13 +101,13 @@ export default function RegisterForm({
             maxLength={150}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-400"
+            className="w-full rounded-xl border border-forest-100 bg-cream px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-forest-500 focus:bg-white focus:ring-4 focus:ring-forest-100"
             placeholder="Your name"
           />
         </div>
 
         <div>
-          <label htmlFor="register-email" className="mb-2 block text-sm">
+          <label htmlFor="register-email" className="mb-2 block text-sm font-medium text-gray-700">
             Email address
           </label>
           <input
@@ -108,13 +118,13 @@ export default function RegisterForm({
             maxLength={255}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-400"
+            className="w-full rounded-xl border border-forest-100 bg-cream px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-forest-500 focus:bg-white focus:ring-4 focus:ring-forest-100"
             placeholder="you@example.com"
           />
         </div>
 
         <div>
-          <label htmlFor="register-password" className="mb-2 block text-sm">
+          <label htmlFor="register-password" className="mb-2 block text-sm font-medium text-gray-700">
             Password
           </label>
           <input
@@ -126,13 +136,13 @@ export default function RegisterForm({
             maxLength={72}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 outline-none focus:border-indigo-400"
+            className="w-full rounded-xl border border-forest-100 bg-cream px-4 py-3 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-forest-500 focus:bg-white focus:ring-4 focus:ring-forest-100"
             placeholder="At least 8 characters"
           />
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-400">
+          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">
             {error}
           </p>
         )}
@@ -140,18 +150,18 @@ export default function RegisterForm({
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold hover:bg-indigo-400 disabled:opacity-50"
+          className="w-full rounded-full bg-forest-700 px-4 py-3 font-semibold text-white transition hover:bg-forest-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? 'Creating account...' : 'Create account'}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-400">
+      <p className="mt-6 text-center text-sm text-gray-500">
         Already have an account?{' '}
         <button
           type="button"
           onClick={onSwitchToLogin}
-          className="font-semibold text-indigo-400 hover:text-indigo-300"
+          className="font-semibold text-forest-700 underline-offset-4 hover:underline"
         >
           Sign in
         </button>

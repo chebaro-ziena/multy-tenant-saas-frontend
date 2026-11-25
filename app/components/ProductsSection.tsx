@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 const API_URL =
@@ -140,33 +140,38 @@ export default function ProductsSection() {
   }
 
   return (
-    <section id="products" className="scroll-mt-24 py-12">
-      <div className="mb-10">
-        <p className="text-sm font-semibold uppercase tracking-wider text-indigo-600">
-          Discover
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold text-gray-900">
-          Explore Products
-        </h2>
-
-        <p className="mt-2 text-gray-600">
-          Discover products offered by companies on CompanyHub.
-        </p>
+    <section id="products" className="scroll-mt-24 py-16">
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-gray-500">
+            Discover company-made goods
+          </p>
+          <h2 className="mt-1 text-3xl font-semibold text-gray-900">
+            Explore{" "}
+            <span aria-hidden="true" className="text-forest-500">✧</span>{" "}
+            <span className="font-serif text-4xl font-normal italic text-forest-700">
+              Products
+            </span>
+          </h2>
+        </div>
       </div>
 
       {loading && (
-        <p className="text-gray-500">Loading products...</p>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="h-80 animate-pulse rounded-3xl bg-forest-50" />
+          ))}
+        </div>
       )}
 
       {error && (
-        <p role="alert" className="mb-5 text-sm text-red-600">
+        <p role="alert" className="mb-5 rounded-xl bg-red-50 p-3 text-sm text-red-600">
           {error}
         </p>
       )}
 
       {!loading && !error && products.length === 0 && (
-        <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center">
+        <div className="rounded-3xl border border-dashed border-forest-200 bg-white/60 p-10 text-center">
           <h3 className="font-semibold text-gray-800">
             No products available yet
           </h3>
@@ -176,84 +181,168 @@ export default function ProductsSection() {
         </div>
       )}
 
-      <div className="space-y-14">
+      <div className="space-y-16">
         {companyGroups.map((group) => (
-          <div key={group.companyId}>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-bold text-gray-900">
-                  {group.companyName}
-                </h3>
-                <p className="text-sm text-gray-500">
-                  {group.products.length} products
-                </p>
-              </div>
-
-              <button
-                onClick={() =>
-                  router.push(`/products?companyId=${group.companyId}`)
-                }
-                className="text-sm font-semibold text-indigo-600 hover:text-indigo-800"
-              >
-                Show more products →
-              </button>
-            </div>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {group.products.slice(0, 3).map((product) => {
-                const imageUrl = getImageUrl(product.imageUrl);
-
-                return (
-                  <article
-                    key={product.id}
-                    className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-                  >
-                    {imageUrl ? (
-                      <img
-                        src={imageUrl}
-                        alt={product.name}
-                        className="h-48 w-full object-cover"
-                        onError={(event) => {
-                          event.currentTarget.style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <div className="flex h-48 items-center justify-center bg-gray-100 text-gray-400">
-                        No image
-                      </div>
-                    )}
-
-                    <div className="p-5">
-                      <h4 className="text-lg font-semibold text-gray-900">
-                        {product.name}
-                      </h4>
-
-                      <p className="mt-2 line-clamp-3 text-sm text-gray-600">
-                        {product.description || "No description available."}
-                      </p>
-
-                      <p className="mt-4 text-xl font-bold text-gray-900">
-                        {product.currency ?? "USD"}{" "}
-                        {Number(product.price).toFixed(2)}
-                      </p>
-
-                      <button
-                        onClick={() => handleAsk(product)}
-                        disabled={askingProduct === product.id}
-                        className="mt-5 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {askingProduct === product.id
-                          ? "Starting chat..."
-                          : "Ask about this product"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
+          <ProductRow
+            key={group.companyId}
+            title={group.companyName}
+            subtitle={`${group.products.length} products`}
+            onShowMore={() =>
+              router.push(`/products?companyId=${group.companyId}`)
+            }
+          >
+            {group.products.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                asking={askingProduct === product.id}
+                onAsk={() => void handleAsk(product)}
+              />
+            ))}
+          </ProductRow>
         ))}
       </div>
     </section>
+  );
+}
+
+/** Horizontal, snap-scrolling row with previous/next arrows. */
+function ProductRow({
+  title,
+  subtitle,
+  onShowMore,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  onShowMore: () => void;
+  children: ReactNode;
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const scrollBy = (direction: 1 | -1) => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollBy({
+      left: direction * scroller.clientWidth * 0.8,
+      behavior: "smooth",
+    });
+  };
+
+  return (
+    <div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-xl font-semibold text-gray-900">{title}</h3>
+          <p className="text-sm text-gray-500">{subtitle}</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onShowMore}
+            className="mr-2 text-sm font-medium text-forest-700 underline-offset-4 hover:underline"
+          >
+            More products →
+          </button>
+          <ArrowButton label={`Previous ${title} products`} onClick={() => scrollBy(-1)}>
+            ←
+          </ArrowButton>
+          <ArrowButton label={`Next ${title} products`} onClick={() => scrollBy(1)}>
+            →
+          </ArrowButton>
+        </div>
+      </div>
+
+      <div
+        ref={scrollerRef}
+        className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function ArrowButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-9 items-center justify-center rounded-full border border-forest-200 bg-white text-forest-800 shadow-sm transition hover:bg-forest-700 hover:text-white"
+    >
+      <span aria-hidden="true">{children}</span>
+    </button>
+  );
+}
+
+function ProductCard({
+  product,
+  asking,
+  onAsk,
+}: {
+  product: Product;
+  asking: boolean;
+  onAsk: () => void;
+}) {
+  const imageUrl = getImageUrl(product.imageUrl);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  return (
+    <article className="group flex w-[78%] shrink-0 snap-start flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-forest-100 transition hover:-translate-y-1 hover:shadow-lg sm:w-[calc(50%-10px)] lg:w-[calc(25%-15px)]">
+      <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-b from-gray-100 to-gray-200">
+        {imageUrl && !imageFailed ? (
+          <img
+            src={imageUrl}
+            alt={product.name}
+            className="size-full object-cover transition duration-500 group-hover:scale-105"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center font-serif text-2xl italic text-gray-400">
+            No image
+          </div>
+        )}
+
+        {product.company?.name && (
+          <span className="absolute left-3 top-3 max-w-[80%] truncate rounded-full border border-white/70 bg-white/70 px-3 py-1 font-serif text-xs italic text-gray-700 backdrop-blur">
+            {product.company.name}
+          </span>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        <h4 className="text-sm font-medium text-gray-900">{product.name}</h4>
+
+        <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500">
+          {product.description || "No description available."}
+        </p>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+          <p className="text-sm font-semibold text-gray-900">
+            {product.currency === "USD" || !product.currency ? "$" : `${product.currency} `}
+            {Number(product.price).toFixed(2)}
+          </p>
+
+          <button
+            type="button"
+            onClick={onAsk}
+            disabled={asking}
+            className="inline-flex items-center gap-1 rounded-full bg-forest-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-forest-800 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {asking ? "Starting..." : "+ Ask"}
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }

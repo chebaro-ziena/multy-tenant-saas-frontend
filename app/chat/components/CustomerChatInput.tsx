@@ -39,13 +39,13 @@ export default function CustomerChatInput({
           connected ? "Type your message..." : "Connecting..."
         }
         disabled={!connected || sending}
-        className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-gray-100"
+        className="min-w-0 flex-1 rounded-xl border border-gray-300 px-4 py-3 text-sm text-gray-900 outline-none focus:border-forest-200 focus:ring-2 focus:ring-forest-100 disabled:bg-gray-100"
       />
 
       <button
         type="submit"
         disabled={!connected || sending || !value.trim()}
-        className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-full bg-forest-700 px-6 py-3 text-sm font-semibold text-white hover:bg-forest-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {sending ? "Sending..." : "Send"}
       </button>

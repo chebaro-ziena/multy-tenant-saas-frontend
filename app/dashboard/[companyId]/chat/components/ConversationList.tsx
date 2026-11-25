@@ -34,12 +34,12 @@ export default function ConversationList({
   );
 
   return (
-    <aside className="border-b border-white/10 md:border-b-0 md:border-r">
-      <div className="border-b border-white/10 p-5">
+    <aside className="border-b border-forest-100 md:border-b-0 md:border-r">
+      <div className="border-b border-forest-100 p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Conversations</h2>
 
-          <span className="rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs text-indigo-400">
+          <span className="rounded-full bg-forest-50 px-2.5 py-1 text-xs text-forest-700">
             {conversations.length}
           </span>
         </div>
@@ -48,20 +48,20 @@ export default function ConversationList({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search customers..."
-          className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-sm outline-none focus:border-indigo-500"
+          className="mt-4 w-full rounded-xl border border-forest-100 bg-forest-50 px-4 py-3 text-sm outline-none focus:border-forest-200"
         />
       </div>
 
       <div className="max-h-[520px] overflow-y-auto">
         {loading ? (
-          <p className="p-5 text-sm text-slate-400">
+          <p className="p-5 text-sm text-gray-500">
             Loading conversations...
           </p>
         ) : filteredConversations.length === 0 ? (
           <div className="p-6 text-center">
             <p className="font-medium">No conversations found</p>
 
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 text-xs text-gray-500">
               Customer messages will appear here.
             </p>
           </div>

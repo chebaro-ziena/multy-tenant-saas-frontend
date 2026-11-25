@@ -6,12 +6,22 @@ export interface Customer {
   email: string;
 }
 
+export type MessageSenderRole = 'ADMIN' | 'TEAM_MEMBER' | 'CUSTOMER';
+
+export interface MessageSender {
+  id: string;
+  name: string;
+  role: MessageSenderRole;
+}
+
 export interface Message {
   id: string;
   conversationId: string;
   senderId: string;
   content: string;
   createdAt: string;
+  // Optional so older responses without sender info still render.
+  sender?: MessageSender;
 }
 
 export interface Conversation {
