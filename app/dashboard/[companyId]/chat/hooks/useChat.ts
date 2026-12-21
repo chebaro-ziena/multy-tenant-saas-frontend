@@ -16,6 +16,14 @@ import type {
   TypingEvent,
 } from '../types/chat.types';
 
+// Return a copy of the record without `key` (same reference if absent).
+function withoutKey(record: Record<string, number>, key: string) {
+  if (!(key in record)) return record;
+  const next = { ...record };
+  delete next[key];
+  return next;
+}
+
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
 
@@ -43,12 +51,17 @@ export function useChat(companyId: string) {
 
   const playMessageSound = useMessageSound();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Unread incoming messages per conversation id (only for conversations
+  // that are not currently open).
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
 
   // Drop a conversation from the list; clear the panel if it was open.
   const removeConversationFromState = useCallback((conversationId: string) => {
     setConversations((previous) =>
       previous.filter((conversation) => conversation.id !== conversationId),
     );
+
+    setUnreadCounts((previous) => withoutKey(previous, conversationId));
 
     if (selectedConversationRef.current === conversationId) {
       selectedConversationRef.current = null;
@@ -193,8 +206,14 @@ export function useChat(companyId: string) {
   useEffect(() => {
     const socket = getChatSocket();
 
+    // Company room delivers new_message for every conversation of the company.
+    const joinCompany = () => {
+      socket.emit('join_company', { companyId });
+    };
+
     const handleConnect = () => {
       setConnected(true);
+      joinCompany();
 
       const conversationId = selectedConversationRef.current;
 
@@ -210,13 +229,23 @@ export function useChat(companyId: string) {
     const handleNewMessage = (newMessage: Message) => {
       // Play sound only for incoming messages (not sent by this admin).
       const userId = currentUserIdRef.current;
-      if (userId && newMessage.senderId !== userId) {
+      const isIncoming = Boolean(userId) && newMessage.senderId !== userId;
+      const isSelected =
+        newMessage.conversationId === selectedConversationRef.current;
+
+      if (isIncoming) {
         playMessageSound(newMessage.id);
       }
 
-      if (
-        newMessage.conversationId === selectedConversationRef.current
-      ) {
+      if (isIncoming && !isSelected) {
+        setUnreadCounts((previous) => ({
+          ...previous,
+          [newMessage.conversationId]:
+            (previous[newMessage.conversationId] ?? 0) + 1,
+        }));
+      }
+
+      if (isSelected) {
         setMessages((previous) => {
           // Prevent duplicate messages
           if (previous.some((item) => item.id === newMessage.id)) {
@@ -229,6 +258,16 @@ export function useChat(companyId: string) {
 
       // Update conversation order and last message time
       setConversations((previous) => {
+        // A conversation we don't know yet (newly started): reload the list.
+        if (
+          !previous.some(
+            (conversation) => conversation.id === newMessage.conversationId,
+          )
+        ) {
+          void fetchConversations();
+          return previous;
+        }
+
         const updated = previous.map((conversation) =>
           conversation.id === newMessage.conversationId
             ? {
@@ -279,6 +318,7 @@ export function useChat(companyId: string) {
 
     if (socket.connected) {
       setConnected(true);
+      joinCompany();
 
       const conversationId = selectedConversationRef.current;
 
@@ -296,6 +336,10 @@ export function useChat(companyId: string) {
       socket.off('typing', handleTyping);
       socket.off('conversation_deleted', handleConversationDeleted);
 
+      if (socket.connected) {
+        socket.emit('leave_company', { companyId });
+      }
+
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
         typingTimeoutRef.current = null;
@@ -303,7 +347,12 @@ export function useChat(companyId: string) {
 
       socket.disconnect();
     };
-  }, [playMessageSound, removeConversationFromState]);
+  }, [
+    companyId,
+    fetchConversations,
+    playMessageSound,
+    removeConversationFromState,
+  ]);
 
   // Select conversation
   const selectConversation = useCallback(
@@ -318,6 +367,8 @@ export function useChat(companyId: string) {
       }
 
       selectedConversationRef.current = conversation.id;
+
+      setUnreadCounts((previous) => withoutKey(previous, conversation.id));
 
       setSelectedConversation(conversation);
       setMessages([]);
@@ -479,6 +530,7 @@ export function useChat(companyId: string) {
     emitTyping,
     deleteConversation,
     deletingId,
+    unreadCounts,
   };
 }
 

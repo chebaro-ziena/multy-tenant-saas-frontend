@@ -1,4 +1,9 @@
 import { Suspense } from 'react';
+import {
+  CardGridSkeleton,
+  PageHeaderSkeleton,
+  SkeletonRegion,
+} from '../../components/skeletons/Skeleton';
 
 type CompanyPageProps = {
   params: Promise<{
@@ -12,11 +17,10 @@ export default function CompanyPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl p-6">
-          <p className="text-slate-400">
-            Loading company...
-          </p>
-        </div>
+        <SkeletonRegion label="Loading company..." className="mx-auto max-w-6xl p-6">
+          <PageHeaderSkeleton />
+          <CardGridSkeleton count={3} />
+        </SkeletonRegion>
       }
     >
       <CompanyContent params={params} />

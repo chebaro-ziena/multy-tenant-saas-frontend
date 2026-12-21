@@ -1,4 +1,9 @@
 import { Suspense } from 'react';
+import {
+  ListSkeleton,
+  PageHeaderSkeleton,
+  SkeletonRegion,
+} from '../../../components/skeletons/Skeleton';
 import TeamContent from './TeamContent';
 
 type TeamPageProps = {
@@ -23,9 +28,9 @@ async function TeamPageContent({ params }: TeamPageProps) {
 
 function TeamLoading() {
   return (
-    <div className="p-6">
-      <p className="text-gray-500">Loading team...</p>
-    </div>
+    <SkeletonRegion label="Loading team..." className="mx-auto max-w-6xl">
+      <PageHeaderSkeleton />
+      <ListSkeleton />
+    </SkeletonRegion>
   );
 }
-
