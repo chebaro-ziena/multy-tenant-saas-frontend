@@ -1,16 +1,15 @@
-'use client';
-
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { useParams } from 'next/navigation';
 
-function CompanyId() {
-  const { companyId } = useParams<{ companyId: string }>();
+async function CompanyId({ params }: PageProps<'/dashboard/[companyId]'>) {
+  const { companyId } = await params;
 
   return <>{companyId}</>;
 }
 
-export default function CompanyOverviewPage() {
+export default function CompanyOverviewPage(
+  props: PageProps<'/dashboard/[companyId]'>,
+) {
   const cards = [
     {
       title: 'Products',
@@ -65,8 +64,12 @@ export default function CompanyOverviewPage() {
       <div className="mt-8 rounded-2xl border border-forest-100 bg-gradient-to-r from-forest-100 to-white p-6 sm:p-8">
         <p className="text-sm text-gray-500">Company ID</p>
         <p className="mt-2 break-all font-mono text-sm text-gray-700">
-          <Suspense fallback={<span>Loading workspace...</span>}>
-            <CompanyId />
+          <Suspense
+            fallback={
+              <span aria-hidden className="inline-block h-4 w-64 max-w-full animate-pulse rounded-lg bg-forest-100/70 align-middle" />
+            }
+          >
+            <CompanyId {...props} />
           </Suspense>
         </p>
         <p className="mt-4 text-sm text-gray-500">

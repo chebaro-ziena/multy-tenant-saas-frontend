@@ -3,12 +3,14 @@ import type { Conversation } from '../types/chat.types';
 interface Props {
   conversation: Conversation;
   active: boolean;
+  unreadCount: number;
   onClick: () => void;
 }
 
 export default function ConversationItem({
   conversation,
   active,
+  unreadCount,
   onClick,
 }: Props) {
   const customerName = conversation.customer?.name || 'Customer';
@@ -40,9 +42,26 @@ export default function ConversationItem({
               {customerName}
             </p>
 
-            <span className="shrink-0 text-[10px] text-gray-400">
-              {time}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                className={`text-[10px] ${
+                  unreadCount > 0
+                    ? 'font-semibold text-forest-700'
+                    : 'text-gray-400'
+                }`}
+              >
+                {time}
+              </span>
+
+              {unreadCount > 0 && (
+                <span
+                  aria-label={`${unreadCount} unread messages`}
+                  className="flex min-w-5 items-center justify-center rounded-full bg-forest-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                >
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </div>
           </div>
 
           <p className="mt-1 truncate text-xs text-gray-500">

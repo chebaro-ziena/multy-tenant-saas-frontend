@@ -8,6 +8,7 @@ interface Props {
   conversations: Conversation[];
   selectedId: string | null;
   loading: boolean;
+  unreadCounts: Record<string, number>;
   onSelect: (conversation: Conversation) => void;
 }
 
@@ -15,6 +16,7 @@ export default function ConversationList({
   conversations,
   selectedId,
   loading,
+  unreadCounts,
   onSelect,
 }: Props) {
   const [search, setSearch] = useState('');
@@ -71,6 +73,7 @@ export default function ConversationList({
               key={conversation.id}
               conversation={conversation}
               active={selectedId === conversation.id}
+              unreadCount={unreadCounts[conversation.id] ?? 0}
               onClick={() => onSelect(conversation)}
             />
           ))
